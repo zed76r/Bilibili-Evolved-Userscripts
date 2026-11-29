@@ -11,6 +11,7 @@
 - 组件沙箱的 `btoa` / `atob` 绑定真实 Window 接收者，避免 Safari 严格类型检查拒绝加载组件样式。
 - 不提供菜单 API 的管理器跳过菜单注册，仍可通过网页侧边入口打开设置。
 - 脚本名称加入 Userscripts 标识，并移除上游本体自动更新地址，避免适配版被覆盖。
+- 修复下载视频组件通过 StreamSaver 写入 Safari Userscripts 跨隔离环境数据块时的类型错误。
 
 ## 兼容边界
 
@@ -29,11 +30,12 @@
 Userscripts 测试、production Userscripts 构建和 release gate；任一步骤失败都不会部署。
 
 验证构建通过后，工作流以通过验证的源码 SHA 创建唯一的 `userscripts-<UTC version>` tag，先创建 draft
-Release 并上传以下三个资产，再发布为非 prerelease 并标记为 latest：
+Release 并上传以下资产，再发布为非 prerelease 并标记为 latest：
 
 - `bilibili-evolved.user.js`
 - `bilibili-evolved.meta.js`
 - `custom-navbar-safari-autofill.js`：自定义顶栏的 Safari 搜索框修正插件
+- `download-video.js`：Safari 修复版下载视频组件
 
 历史 Release 保留，用于需要时手动回退到旧版本。
 
@@ -46,6 +48,8 @@ node --import tsx --test dev-tools/userscripts/*.test.mjs
 pnpm run build-userscripts
 pnpm exec webpack --config ./registry/webpack/custom-navbar-safari-autofill.ts --bail
 cp registry/dist/plugins/style/custom-navbar-safari-autofill.js dev-tools/userscripts/dist/custom-navbar-safari-autofill.js
+pnpm exec webpack --config ./registry/webpack/download-video.ts --bail
+cp registry/dist/components/video/download.js dev-tools/userscripts/dist/download-video.js
 node dev-tools/userscripts/check-release.mjs
 ```
 
@@ -54,16 +58,17 @@ node dev-tools/userscripts/check-release.mjs
 - `bilibili-evolved.user.js`：完整安装脚本
 - `bilibili-evolved.meta.js`：更新 metadata
 
-单独构建的插件复制到同一发布目录后，由 release gate 一并验证。
+单独构建的组件和插件复制到同一发布目录后，由 release gate 一并验证。
 
 发布后固定使用以下地址：
 
 - `https://github.com/zed76r/Bilibili-Evolved-Userscripts/releases/latest/download/bilibili-evolved.user.js`
 - `https://github.com/zed76r/Bilibili-Evolved-Userscripts/releases/latest/download/bilibili-evolved.meta.js`
 - `https://github.com/zed76r/Bilibili-Evolved-Userscripts/releases/latest/download/custom-navbar-safari-autofill.js`
+- `https://github.com/zed76r/Bilibili-Evolved-Userscripts/releases/latest/download/download-video.js`
 
-插件发布后，从 Bilibili Evolved 设置面板打开「功能库」，点击「链接添加」，粘贴第三个地址并安装，刷新页面生效。
-默认在线仓库仍使用上游地址；只有这个手动安装的插件使用本 fork 的 Release 地址。
+从 Bilibili Evolved 设置面板打开「功能库」，点击「链接添加」，粘贴所需组件或插件的地址并安装，刷新页面生效。
+Safari 中使用「下载视频」时安装本 fork 的组件；默认在线仓库仍使用上游地址。
 
 metadata 的 `name` 为 `Bilibili Evolved (Userscripts Preview)`，与当前安装保持一致。发布脚本的 `@version`
 采用 UTC 构建时间，格式为 `YYYYMMDD.HHMMSS`；内部核心兼容版本仍以上游版本为准。Userscripts 支持通过 metadata
@@ -88,6 +93,8 @@ node --import tsx --test dev-tools/userscripts/*.test.mjs
 pnpm run build-userscripts
 pnpm exec webpack --config ./registry/webpack/custom-navbar-safari-autofill.ts --bail
 cp registry/dist/plugins/style/custom-navbar-safari-autofill.js dev-tools/userscripts/dist/custom-navbar-safari-autofill.js
+pnpm exec webpack --config ./registry/webpack/download-video.ts --bail
+cp registry/dist/components/video/download.js dev-tools/userscripts/dist/download-video.js
 node dev-tools/userscripts/check-release.mjs
 ```
 
@@ -111,6 +118,10 @@ pnpm tsx dev-tools/dev-server/command.ts shutdown
 
 适配修改仅提交源码。`master` 基线继承的 `dist/` 和 `registry/dist/` 是上游发布产物，
 不包含本 fork 适配；请按上述步骤生成并安装本地构建。GitHub Releases 发布源由 `main` 工作流维护。
+
+## Safari 视频下载验证（2026-11-29）
+
+本机 Safari + Userscripts 在普通视频 `BV1894y1F7As` 使用本地构建的下载视频组件和 StreamSaver 输出，MP4 和 M4A 分别保存成功。`ffprobe` 确认 MP4 包含 AV1 视频流、M4A 包含 AAC 音频流。
 
 ## 本次验证（2026-09-15）
 
@@ -160,7 +171,7 @@ Tampermonkey 回调与嵌入播放器分支；与原测试合计 11 项通过。
 
 这不是完整的 `unsafeWindow` 实现：`__INITIAL_STATE__`、评论/React 私有对象、页面
 `fetch/history` hook、登录回调与原始播放器日志不通过此通道暴露。关灯/音量/倍速方法虽已提供，
-尚未逐项进行 Safari 操作验收；完整下载流程、番剧、直播、iOS 及第三方组件兼容仍需单独验证。
+尚未逐项进行 Safari 操作验收；其他视频下载场景、番剧、直播、iOS 及第三方组件兼容仍需单独验证。
 
 
 ### master 基线迁移验证（2026-09-15）
