@@ -11,7 +11,7 @@
 - 修复 Userscripts 视频页的 `utils.playerReady 失败`：通过 BPX 控件和媒体 DOM 判断挂载，不依赖不可访问的页面登录回调。
 - 已在 B 站桌面首页验证：设置面板打开、配置刷新后保留、在线组件安装，以及“隐藏顶部横幅”样式生效。
 
-**兼容范围：** 已在 Safari 桌面视频页验证视频识别、`hasVideo`、时间读取/跳转、播放/暂停事件、合集切换通知和跨域请求。页面通道只支持白名单 API，不提供任意页面对象或 `fetch/history` hook；完整下载流程、番剧、直播和 iOS Safari 尚未验证。页面 CSP 阻止通道时保留 DOM 功能。详见 [兼容说明](USERSCRIPTS.md)。
+**兼容范围：** 已在 Safari 桌面视频页验证视频识别、`hasVideo`、时间读取/跳转、播放/暂停事件、合集切换通知和跨域请求。下载视频组件已在 Safari + Userscripts 的单个视频页验证 StreamSaver 音视频下载。页面通道只支持白名单 API，不提供任意页面对象或 `fetch/history` hook；番剧、直播和 iOS Safari 尚未验证。页面 CSP 阻止通道时保留 DOM 功能。详见 [兼容说明](USERSCRIPTS.md)。
 
 ## API 兼容性追踪
 
@@ -34,7 +34,7 @@
 | `getManifest` / `prev` / `next` | 自动化验证；Safari 待实测 | manifest 仅返回 `hasPrev` / `hasNext` 两个布尔值；上一/下一分 P 不传出播放器返回对象 | [实现](src/client/userscripts-page.ts) · [测试](dev-tools/userscripts/page-bridge.test.mjs) |
 | 任意页面对象、`fetch/history` hook、完整播放器内部 API | 不支持 | `unsafeWindow` 仅指向隔离环境的 Window；页面通道只开放固定白名单 | [兼容边界](USERSCRIPTS.md#兼容边界) · [白名单测试](dev-tools/userscripts/page-bridge.test.mjs) |
 
-完整下载流程、番剧、直播、iOS Safari 和第三方组件仍需分别验证，见 [兼容说明](USERSCRIPTS.md)。
+其他视频下载场景、番剧、直播、iOS Safari 和第三方组件仍需分别验证，见 [兼容说明](USERSCRIPTS.md)。
 
 ## 安装
 
@@ -45,8 +45,9 @@
 - [安装脚本](https://github.com/zed76r/Bilibili-Evolved-Userscripts/releases/latest/download/bilibili-evolved.user.js)：`bilibili-evolved.user.js`
 - [更新 metadata](https://github.com/zed76r/Bilibili-Evolved-Userscripts/releases/latest/download/bilibili-evolved.meta.js)：`bilibili-evolved.meta.js`
 - [自定义顶栏 - Safari 密码填充修正（插件）](https://github.com/zed76r/Bilibili-Evolved-Userscripts/releases/latest/download/custom-navbar-safari-autofill.js)：`custom-navbar-safari-autofill.js`
+- [下载视频（Safari 修复版组件）](https://github.com/zed76r/Bilibili-Evolved-Userscripts/releases/latest/download/download-video.js)：`download-video.js`
 
-使用上游「自定义顶栏」组件时，从 Bilibili Evolved 设置面板打开「功能库」，点击「链接添加」，粘贴上述插件链接并安装，刷新页面生效。其他在线组件和插件仍从上游获取。
+从 Bilibili Evolved 设置面板打开「功能库」，点击「链接添加」，粘贴上述组件或插件链接并安装，刷新页面生效。Safari 中使用「下载视频」时请选择本 fork 的组件；顶栏插件需要上游「自定义顶栏」组件。默认在线仓库仍使用上游地址。
 
 `main` 的发布工作流成功后，上述固定链接指向最新制品；历史版本可在 [Releases](https://github.com/zed76r/Bilibili-Evolved-Userscripts/releases) 中下载。
 
